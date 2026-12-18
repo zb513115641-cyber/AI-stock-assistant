@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="AI美股交易助手：K线、画线、价格行为与风险管理">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>AI美股交易助手</title>
+<style>
+:root{--bg:#080e19;--panel:#111b2b;--panel2:#172338;--line:#26354b;--txt:#e8eef8;--muted:#91a1b8;--green:#21c58e;--red:#ff647c;--blue:#65a9ff;--gold:#f3bd55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:#0b1220ee;backdrop-filter:blur(12px);padding:12px 14px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between}.brand{font-weight:800;font-size:17px}.status{font-size:11px;color:var(--gold);border:1px solid #725b2d;padding:4px 7px;border-radius:20px}
+select,button,input{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px}
+button{cursor:pointer}button.active{border-color:var(--blue);background:#1d3a5b;color:#fff}button:active{transform:scale(.98)}
+.wrap{padding:12px;max-width:900px;margin:auto}.row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}.muted{color:var(--muted)}.small{font-size:11px}.price{font-size:25px;font-weight:800}.up{color:var(--green)}.down{color:var(--red)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.symbols{display:flex;gap:7px;overflow:auto;padding:3px 0 10px}.symbols button{white-space:nowrap;padding:8px 12px}
+.tf{display:flex;gap:6px;overflow:auto;margin:8px 0}.tf button{font-size:12px;padding:7px 10px;white-space:nowrap}
+#chart{width:100%;height:330px;display:block;background:#0c1524;border-radius:10px;touch-action:none}
+.toolbar{display:flex;gap:6px;overflow:auto;padding:9px 0}.toolbar button{white-space:nowrap;font-size:12px;padding:8px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi{background:var(--panel2);padding:10px;border-radius:10px}.kpi b{display:block;font-size:16px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{display:flex;flex-direction:column;gap:5px}.field input,.field select{width:100%}
+.section-title{font-weight:750;margin-bottom:10px}.list{display:flex;flex-direction:column;gap:8px}.item{background:var(--panel2);border-radius:10px;padding:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.bottom{position:fixed;z-index:10;bottom:0;left:0;right:0;background:#0b1220f2;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom))}
+.bottom button{background:transparent;border:0;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 9px}.bottom button.active{color:var(--blue)}
+.view{display:none}.view.active{display:block}.notice{font-size:11px;line-height:1.55;color:#b8a16a;background:#2b2415;border:1px solid #594726;padding:9px;border-radius:10px;margin-bottom:10px}
+.pill{border-radius:30px;background:#24354c;padding:4px 8px;font-size:11px;color:#bcd7f7}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+@media(min-width:700px){.wrap{padding:18px}.content-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}#chart{height:430px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">📈 AI美股交易助手</div><div class="status">演示行情 · 非实时</div></div></header>
+<main class="wrap">
+<section id="home" class="view active">
+ <div class="symbols" id="symbols"></div>
+ <div class="panel">
+  <div class="row between"><div><div class="muted small" id="symbolName">SOXL · Direxion半导体3倍做多</div><div class="price" id="lastPrice">--</div></div><div style="text-align:right"><div class="up" id="change">+0.00%</div><div class="muted small">模拟价格</div></div></div>
+  <div class="tf" id="timeframes"></div>
+  <canvas id="chart"></canvas>
+  <div class="toolbar" id="tools">
+   <button data-tool="cursor" class="active">↖ 选择</button><button data-tool="hline">水平线</button><button data-tool="trend">趋势线</button><button data-tool="ray">射线</button><button data-tool="rect">矩形区</button><button data-tool="fib">斐波那契</button><button data-tool="note">文字</button>
+  </div>
+  <div class="row between"><span class="muted small" id="toolHint">选择工具后，在图表上点击绘制</span><button id="undo">撤销</button></div>
+ </div>
+ <div class="panel"><div class="section-title">技术指标</div><div class="row" style="flex-wrap:wrap"><button class="indicator active" data-ind="ema">EMA</button><button class="indicator" data-ind="vwap">VWAP</button><button class="indicator" data-ind="rsi">RSI</button><button class="indicator" data-ind="macd">MACD</button></div><div class="muted small" id="indicatorInfo" style="margin-top:8px">EMA：图表叠加显示示意线。</div></div>
+ <div class="panel"><div class="section-title">价格行为观察</div><div class="kpis"><div class="kpi"><span class="muted small">结构高点</span><b id="swingHigh">--</b></div><div class="kpi"><span class="muted small">结构低点</span><b id="swingLow">--</b></div><div class="kpi"><span class="muted small">结构状态</span><b id="structure">观察中</b></div></div><p class="muted small">结构识别为本地演示算法，正式交易前需要真实行情验证。</p></div>
+</section>
+<section id="drawings" class="view">
+ <div class="panel"><div class="section-title">我的画线</div><div class="muted small" style="margin-bottom:10px">按股票与周期保存；水平线可选择同步到所有周期。</div><label class="row"><input type="checkbox" id="syncLines" style="width:auto"> 水平线跨周期同步</label><hr><div id="drawingList" class="list"></div><button id="clearDrawings" style="margin-top:10px;width:100%">清空当前股票画线</button></div>
+</section>
+<section id="alerts" class="view">
+ <div class="panel"><div class="section-title">价格提醒</div><div class="notice">当前为离线原型：提醒条件可以保存，但未连接行情服务器，暂时不会在真实股价触及时推送。</div>
+ <div class="grid2"><label class="field">股票代码<input id="alertSymbol" value="SOXL"></label><label class="field">目标价格<input id="alertPrice" type="number" step=".01" placeholder="例如 35.50"></label></div>
+ <div class="grid2" style="margin-top:9px"><label class="field">触发条件<select id="alertCondition"><option value="above">突破或触及上方</option><option value="below">跌破或触及下方</option></select></label><label class="field">提前提醒<input id="alertBuffer" type="number" value="0" step=".1" placeholder="百分比"></label></div>
+ <button id="addAlert" style="width:100%;margin-top:10px">保存提醒条件</button><hr><div id="alertList" class="list"></div></div>
+</section>
+<section id="risk" class="view">
+ <div class="panel"><div class="section-title">仓位与风险计算器</div><div class="grid2"><label class="field">账户资金（美元）<input id="capital" type="number" value="10000"></label><label class="field">单笔风险（%）<input id="riskPct" type="number" value="1" step=".1"></label><label class="field">计划买入价<input id="entry" type="number" step=".01" value="35"></label><label class="field">止损价<input id="stop" type="number" step=".01" value="33"></label></div><button id="calcRisk" style="width:100%;margin-top:10px">计算建议仓位</button><div class="kpis" style="margin-top:10px"><div class="kpi"><span class="muted small">最大亏损</span><b id="maxLoss">$100</b></div><div class="kpi"><span class="muted small">股数上限</span><b id="shares">50</b></div><div class="kpi"><span class="muted small">名义金额</span><b id="notional">$1,750</b></div></div><p class="muted small">仅为数学计算示例，不构成投资建议；未考虑滑点、手续费和跳空风险。</p></div>
+ <div class="panel"><div class="section-title">交易日志</div><div class="grid2"><label class="field">股票<input id="tradeSymbol" value="SOXL"></label><label class="field">盈亏（美元）<input id="tradePnl" type="number" step=".01"></label></div><label class="field" style="margin-top:8px">交易复盘<textarea id="tradeNote" rows="3" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px"></textarea></label><button id="saveTrade" style="width:100%;margin-top:9px">保存交易记录</button><div id="tradeList" class="list" style="margin-top:10px"></div></div>
+</section>
+<section id="ai" class="view">
+ <div class="panel"><div class="section-title">AI分析工作台</div><div class="notice">AI分析接口尚未连接。此页面先提供分析模板；不会伪装成已经接入AI，也不会生成实时行情结论。</div><label class="field">分析股票<input id="aiSymbol" value="SOXL"></label><label class="field" style="margin-top:8px">你的观察<textarea id="aiPrompt" rows="4" placeholder="例如：关注半导体板块、SOXL日线压力位和15分钟结构……" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px"></textarea></label><button id="makeBrief" style="width:100%;margin-top:9px">生成分析提纲</button><div id="brief" class="muted" style="line-height:1.7;margin-top:10px">分析提纲将显示在这里。</div></div>
+ <div class="panel"><div class="section-title">短线扫描清单</div><div class="muted small">本地示例清单，不代表实时扫描结果。</div><div id="scanList" class="list" style="margin-top:9px"></div></div>
+</section>
+</main>
+<nav class="bottom"><button class="active" data-view="home">📊<span>行情</span></button><button data-view="drawings">✏️<span>画线</span></button><button data-view="alerts">🔔<span>提醒</span></button><button data-view="risk">🧮<span>风控</span></button><button data-view="ai">🤖<span>AI分析</span></button></nav>
+<script src="app.js"></script><script>if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));}</script>
+</body></html>
